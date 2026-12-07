@@ -15,9 +15,9 @@ typedef struct
 
     // Animation
     int fps;
-    float frameDuration;
-    int currentFrame;
-    int frameCount;
+    float frame_duration;
+    int current_frame;
+    int frame_count;
     float timer;
 
     // Movement

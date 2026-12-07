@@ -14,9 +14,9 @@ void player_init(player_t* p)
 
     // Animation
     p->fps = 12;
-    p->frameDuration = 1.0f / p->fps;
-    p->currentFrame = 0;
-    p->frameCount = 3;
+    p->frame_duration = 1.0f / p->fps;
+    p->current_frame = 0;
+    p->frame_count = 3;
     p->timer = 0;
 
     // Movement
@@ -50,11 +50,11 @@ void player_update(player_t* p)
 
     // Animation
     p->timer += GetFrameTime();
-    if (p->timer > p->frameDuration)
+    if (p->timer > p->frame_duration)
     {
         p->timer = 0;
-        p->currentFrame = ++p->currentFrame % p->frameCount;
-        p->frame.x = p->frame.width * p->currentFrame;
+        p->current_frame = ++p->current_frame % p->frame_count;
+        p->frame.x = p->frame.width * p->current_frame;
     }
 }
 
@@ -75,9 +75,9 @@ void player_destroy(player_t* p)
 
     // Animation
     p->fps = 0;
-    p->frameDuration = 0;
-    p->currentFrame = 0;
-    p->frameCount = 0;
+    p->frame_duration = 0;
+    p->current_frame = 0;
+    p->frame_count = 0;
     p->timer = 0;
 
     // Movement

@@ -1,5 +1,6 @@
 #include "raylib.h"
 #include "player.h"
+#include "background.h"
 
 //------------------------------------------------------------------------------------
 // Program main entry point
@@ -21,6 +22,9 @@ int main(void)
     player_t player;
     player_init(&player);
 
+    background_t bg;
+    background_init(&bg);
+
     //--------------------------------------------------------------------------------------
 
     // Main game loop
@@ -32,6 +36,7 @@ int main(void)
         //----------------------------------------------------------------------------------
         // TODO: Update your variables here
         player_update(&player);
+        background_update(&bg);
         //----------------------------------------------------------------------------------
 
         // Draw
@@ -40,6 +45,7 @@ int main(void)
 
             ClearBackground(BLACK);
 
+            background_draw(&bg);
             player_draw(&player);
 
         EndDrawing();
@@ -50,6 +56,7 @@ int main(void)
     //--------------------------------------------------------------------------------------
     CloseWindow();        // Close window and OpenGL context
     player_destroy(&player);
+    background_destroy(&bg);
     //--------------------------------------------------------------------------------------
 
     return 0;

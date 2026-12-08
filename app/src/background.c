@@ -77,13 +77,13 @@ void background_update(background_t* bg)
 
     if (bg->pos1.y > GetScreenHeight())
     {
-        bg->pos1.y = -(bg->tile_count.y * bg->tile_tex.height);
+        bg->pos1.y = bg->pos2.y-(bg->tile_count.y * bg->tile_tex.height);
         __spawn_isles_internal(bg, 1);
     }
 
     if (bg->pos2.y > GetScreenHeight())
     {
-        bg->pos2.y = -(bg->tile_count.y * bg->tile_tex.height);
+        bg->pos2.y = bg->pos1.y-(bg->tile_count.y * bg->tile_tex.height);
         __spawn_isles_internal(bg, 2);
     }
 }

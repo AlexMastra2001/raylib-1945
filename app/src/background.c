@@ -23,18 +23,17 @@ void __spawn_isles_internal(background_t* bg, int bg_id)
             return;
     }
 
-    for (int y = 0; y < bg->isle_tile_count.y; ++y)
+    int tot_count = bg->isle_tile_count.x * bg->isle_tile_count.y;
+    for (int i = 0; i < tot_count; ++i)
     {
-        for (int x = 0; x < bg->isle_tile_count.x; ++x)
+        arr[i] = -1;
+        if (counter >= num) continue;
+        int tot_left = tot_count - i;
+        int find_left = num - counter;
+        if (GetRandomValue(0, tot_left - 1) < find_left)
         {
-            int index = y * bg->isle_tile_count.x + x;
-            arr[index] = -1;
-            if (counter >= num) continue;
-            if (GetRandomValue(0, 1))
-            {
-                counter++;
-                arr[index] = GetRandomValue(0, NUM_ISLE_TEX - 1);
-            }
+            arr[i] = GetRandomValue(0, NUM_ISLE_TEX - 1);
+            counter++;
         }
     }
 }

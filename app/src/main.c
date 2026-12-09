@@ -2,6 +2,7 @@
 #include "player.h"
 #include "enemies.h"
 #include "background.h"
+#include "collision.h"
 
 //------------------------------------------------------------------------------------
 // Program main entry point
@@ -29,6 +30,11 @@ int main(void)
     enemy_manager_t em;
     enemy_manager_init(&em);
 
+    collision_manager_t cm;
+    collision_manager_init(&cm);
+
+    collision_manager_sub(&cm, &player.coll);
+
     bool key_pressed = false;
 
     //--------------------------------------------------------------------------------------
@@ -41,8 +47,9 @@ int main(void)
         // Update
         //----------------------------------------------------------------------------------
         // TODO: Update your variables here
-        player_update(&player);
-        enemy_manager_update(&em);
+        player_update(&player, &cm);
+        enemy_manager_update(&em, &cm);
+        collision_manager_update(&cm);
         background_update(&bg);
         //----------------------------------------------------------------------------------
 
@@ -62,10 +69,15 @@ int main(void)
 
     // De-Initialization
     //--------------------------------------------------------------------------------------
-    CloseWindow();        // Close window and OpenGL context
-    player_destroy(&player);
+    CloseWindow(); // Close window and OpenGL context
+
     enemy_manager_destroy(&em);
     background_destroy(&bg);
+
+    collision_manager_unsub(&cm, &player.coll);
+    player_destroy(&player);
+    
+    collision_manager_destroy(&cm);
     //--------------------------------------------------------------------------------------
 
     return 0;

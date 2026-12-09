@@ -14,6 +14,9 @@ void bullet_init(bullet_t* b)
     // Movement
     b->dir = (Vector2){0, -1};
     b->speed = 180.0f;
+
+    // Collision
+    b->coll.bounds = (Rectangle){b->pos.x, b->pos.y, 32, 32};
 }
 
 void bullet_update(bullet_t* b)
@@ -22,6 +25,9 @@ void bullet_update(bullet_t* b)
     b->pos = Vector2Add(b->pos, Vector2Scale(b->dir, scale_factor));
 
     if (b->pos.y + b->pivot.y <= 0) b->active = false;
+
+    b->coll.bounds.x = b->pos.x;
+    b->coll.bounds.y = b->pos.y;
 }
 
 void bullet_draw(bullet_t* b)
@@ -42,4 +48,9 @@ void bullet_destroy(bullet_t* b)
     // Movement
     b->dir = (Vector2){0};
     b->speed = 0;
+
+    // Collision
+    b->coll.bounds = (Rectangle){0};
+    b->coll.layer = 0;
+    b->coll.mask = 0;
 }

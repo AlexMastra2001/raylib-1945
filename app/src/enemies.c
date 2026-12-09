@@ -22,6 +22,11 @@ void enemy_init(enemy_t* e)
 
     // Movement
     e->speed = 120.0f;
+
+    // Collision
+    e->coll.bounds = (Rectangle){e->pos.x, e->pos.y, e->frame.width, e->frame.height};
+    e->coll.layer = ENEMY;
+    e->coll.mask |= (PLAYER | PLAYER_BULLET);
 }
 
 void enemy_update(enemy_t* e)
@@ -44,6 +49,9 @@ void enemy_update(enemy_t* e)
         e->current_frame = ++e->current_frame % e->frame_count;
         e->frame.x = e->frame.width * e->current_frame;
     }
+
+    e->coll.bounds.x = e->pos.x;
+    e->coll.bounds.y = e->pos.y;
 }
 
 void enemy_draw(enemy_t* e)
@@ -69,6 +77,11 @@ void enemy_destroy(enemy_t* e)
 
     // Movement
     e->speed = 0.0f;
+
+    // Collision
+    e->coll.bounds = (Rectangle){0};
+    e->coll.layer = 0;
+    e->coll.mask = 0;
 }
 
 void enemy_manager_init(enemy_manager_t* em)
@@ -98,7 +111,7 @@ void enemy_manager_init(enemy_manager_t* em)
     }
 }
 
-void enemy_manager_update(enemy_manager_t* em)
+void enemy_manager_update(enemy_manager_t* em, collision_manager_t* cm)
 {
     // remove inactive from list
     aiv_list_node_t* current = em->active.head;
@@ -109,6 +122,7 @@ void enemy_manager_update(enemy_manager_t* em)
         {
             aiv_list_remove(&em->active, e);
             aiv_queue_enqueue(&em->pool, e);
+            collision_manager_unsub(cm, &e->coll);
         }
         current = current->next;
     }
@@ -123,6 +137,7 @@ void enemy_manager_update(enemy_manager_t* em)
         e->active = true;
         e->tex = em->en_texs[GetRandomValue(0, NUM_ENEMY_TEX - 1)];
         aiv_list_add(&em->active, e);
+        collision_manager_sub(cm, &e->coll);
     }
     // update active enemies
     for (int i = 0; i < em->active.count; ++i)

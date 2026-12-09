@@ -4,6 +4,7 @@
 #include "raylib.h"
 #include "aiv_queue.h"
 #include "aiv_list.h"
+#include "collision.h"
 #include <stdbool.h>
 
 #define NUM_ENEMY_TEX 3
@@ -29,6 +30,9 @@ typedef struct
 
     // Movement
     float speed;
+
+    // Collision
+    collider_t coll;
 } enemy_t;
 
 typedef struct
@@ -57,7 +61,7 @@ void enemy_destroy(enemy_t* e);
 
 void enemy_manager_init(enemy_manager_t* em);
 
-void enemy_manager_update(enemy_manager_t* em);
+void enemy_manager_update(enemy_manager_t* em, collision_manager_t* cm);
 
 void enemy_manager_draw(enemy_manager_t* em);
 

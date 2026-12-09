@@ -2,6 +2,7 @@
 #define BULLET_H
 
 #include "raylib.h"
+#include "collision.h"
 #include <stdbool.h>
 
 typedef struct
@@ -18,6 +19,9 @@ typedef struct
     // Movement
     Vector2 dir;
     float speed;
+
+    // Collsion
+    collider_t coll;
 } bullet_t;
 
 void bullet_init(bullet_t* b);

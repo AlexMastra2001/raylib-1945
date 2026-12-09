@@ -36,12 +36,19 @@ void player_init(player_t* p)
         bullet_t b;
         bullet_init(&b);
         b.tex = p->bullet_tex;
+        b.coll.layer = PLAYER_BULLET;
+        b.coll.mask |= (ENEMY | ENEMY_BULLET);
         aiv_queue_enqueue(&p->bullet_pool, &b);
     }
     p->can_shoot = true;
     p->shoot_pressed = false;
     p->shoot_cooldown = 0.3f;
     p->shoot_timer = 0;
+
+    // Collision
+    p->coll.bounds = (Rectangle){p->pos.x, p->pos.y, p->frame.width, p->frame.height};
+    p->coll.layer = PLAYER;
+    p->coll.mask |= (ENEMY | ENEMY_BULLET);
 }
 
 void player_input(player_t* p)
@@ -58,7 +65,7 @@ void player_input(player_t* p)
     p->shoot_pressed = (bool)IsKeyDown(KEY_Z);
 }
 
-void player_update(player_t* p)
+void player_update(player_t* p, collision_manager_t* cm)
 {
     // remove inactive from list
     aiv_list_node_t* current = p->active_bullets.head;
@@ -69,6 +76,7 @@ void player_update(player_t* p)
         {
             aiv_list_remove(&p->active_bullets, b);
             aiv_queue_enqueue(&p->bullet_pool, b);
+            collision_manager_unsub(cm, &b->coll);
         }
         current = current->next;
     }
@@ -93,6 +101,7 @@ void player_update(player_t* p)
             b->pos = Vector2Add(p->pos, p->shoot_offset);
             b->active = true;
             aiv_list_add(&p->active_bullets, b);
+            collision_manager_sub(cm, &b->coll);
         }
     }
     else if (!p->can_shoot)
@@ -121,6 +130,9 @@ void player_update(player_t* p)
         bullet_update((bullet_t*)current->data);
         current = current->next;
     }
+
+    p->coll.bounds.x = p->pos.x;
+    p->coll.bounds.y = p->pos.y;
 }
 
 void player_draw(player_t* p)
@@ -180,4 +192,9 @@ void player_destroy(player_t* p)
     p->shoot_pressed = false;
     p->shoot_cooldown = 0;
     p->shoot_timer = 0;
+
+    // Collision
+    p->coll.bounds = (Rectangle){0};
+    p->coll.layer = 0;
+    p->coll.mask = 0;
 }

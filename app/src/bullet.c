@@ -21,10 +21,10 @@ void bullet_update(bullet_t* b)
     float scale_factor = b->speed * GetFrameTime();
     b->pos = Vector2Add(b->pos, Vector2Scale(b->dir, scale_factor));
 
-    // if (b->pos.y + b->pivot.y <= 0 || b->pos.y - b->pivot.y >= GetScreenHeight())
-    // {
-    //     b->active = false;
-    // }
+    if (b->pos.y + b->pivot.y <= 0 || b->pos.y - b->pivot.y >= GetScreenHeight())
+    {
+        b->active = false;
+    }
 }
 
 void bullet_draw(bullet_t* b)

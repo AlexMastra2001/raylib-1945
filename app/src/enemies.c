@@ -2,7 +2,6 @@
 #include "raymath.h"
 #include "bullet.h"
 #include <stdlib.h>
-#include <stdio.h>
 
 void enemy_init(enemy_t* e)
 {
@@ -159,26 +158,15 @@ void enemy_manager_update(enemy_manager_t* em)
     em->shoot_timer += GetFrameTime();
     if (!aiv_queue_is_empty(&em->bullet_pool) && !aiv_list_is_empty(&em->active) && em->shoot_timer >= em->shoot_cooldown)
     {
-        em->shoot_cooldown = 0.7f + (rand() / RAND_MAX) * 1.7f;
-        em->shoot_timer = 0;
+        // em->shoot_cooldown = 0.7f + (rand() / RAND_MAX) * 1.7f;
+        // em->shoot_timer = 0;
         
-        int min = em->bullet_pool.count < em->active.count ? em->bullet_pool.count : em->active.count;
-        int num_bullets = GetRandomValue(1, min);
-        int counter = 0;
-        for (int i = 0; i < em->active.count; ++i)
-        {
-            if (counter >= num_bullets) break;
-            int tot_left = em->active.count - i;
-            int find_left = num_bullets - counter;
-            if (GetRandomValue(0, tot_left - 1) < find_left)
-            {
-                bullet_t* b = (bullet_t*)aiv_queue_dequeue(&em->bullet_pool);
-                b->pos = Vector2Add(((enemy_t*)aiv_list_at(&em->active, i))->pos, em->shoot_offset);
-                b->active = true;
-                aiv_list_add(&em->active_bullets, b);
-                counter++;
-            }
-        }
+        // bullet_t* b = (bullet_t*)aiv_queue_dequeue(&em->bullet_pool);
+        // b->pos = Vector2Add(((enemy_t*)aiv_list_at(&em->active, GetRandomValue(0, em->active.count)))->pos, em->shoot_offset);
+        // b->pos.y = 240;
+        // b->dir = (Vector2) {0};
+        // b->active = true;
+        // aiv_list_add(&em->active_bullets, b);
     }
     // update active enemies
     for (int i = 0; i < em->active.count; ++i)

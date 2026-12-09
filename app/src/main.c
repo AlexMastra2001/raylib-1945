@@ -29,6 +29,8 @@ int main(void)
     enemy_manager_t em;
     enemy_manager_init(&em);
 
+    bool key_pressed = false;
+
     //--------------------------------------------------------------------------------------
 
     // Main game loop

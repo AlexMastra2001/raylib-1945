@@ -12,10 +12,20 @@ typedef struct
     // Transform
     Vector2 pos;
 
+    // Vars
+    int lives;
+    float current_energy;
+    float max_energy;
+    int score;
+    bool invincible;
+    float invincibility_duration;
+    float invincibility_timer;
+
     // Sprite
     Texture2D tex;
     Vector2 pivot;
     Rectangle frame;
+    Color tint;
 
     // Animation
     int fps;

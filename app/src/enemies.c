@@ -43,7 +43,7 @@ void enemy_update(enemy_t* e)
     e->pos = Vector2Add(e->pos, Vector2Scale((Vector2){0, 1}, scale_factor));
 
     // Deactivate if out of screen
-    if (e->pos.y - e->pivot.y >= GetScreenHeight())
+    if (e->pos.y - e->pivot.y >= GetScreenHeight() - 76)
     {
         e->active = false;
         return;

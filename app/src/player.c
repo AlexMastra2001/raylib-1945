@@ -7,12 +7,22 @@
 void player_init(player_t* p)
 {
     // Transform
-    p->pos = (Vector2){320, 430};
+    p->pos = (Vector2){320, 430 - 76};
+
+    // Vars
+    p->lives = 3;
+    p->max_energy = 100;
+    p->current_energy = p->max_energy;
+    p->score = 0;
+    p->invincible = false;
+    p->invincibility_duration = 3.0f;
+    p->invincibility_timer = 0;
 
     // Sprite
     p->tex = LoadTexture("resources/player/myplane_strip3.png");
     p->frame = (Rectangle){0, 0, 65, 65};
     p->pivot = (Vector2){p->frame.width * 0.5f, p->frame.height * 0.5f};
+    p->tint = WHITE;
 
     // Animation
     p->fps = 12;
@@ -56,6 +66,7 @@ void player_init(player_t* p)
 void player_input(player_t* p)
 {
     p->dir = (Vector2){0};
+    if (p->invincible) return;
 
     if(IsKeyDown(KEY_UP)) p->dir = Vector2Add(p->dir, (Vector2){0, -1});
     if(IsKeyDown(KEY_DOWN)) p->dir = Vector2Add(p->dir, (Vector2){0, 1});
@@ -70,9 +81,23 @@ void player_input(player_t* p)
 
 void player_update(player_t* p, collision_manager_t* cm)
 {
-    if (p->coll.collided)
+    if (p->invincible)
     {
-        printf("Player hit!!!\n");
+        p->invincibility_timer += GetFrameTime();
+        float alpha_delta = 255 * 2 * GetFrameTime();
+        p->tint.a = (int)(p->invincibility_timer / 1.5f) % 2 == 0 ? p->tint.a - alpha_delta : p->tint.a + alpha_delta;
+        if (p->invincibility_timer >= p->invincibility_duration)
+        {
+            p->invincible = false;
+            p->coll.collided = false;
+            p->invincibility_timer = 0;
+            p->tint = WHITE;
+        }
+    }
+    else if (p->coll.collided)
+    {
+        p->invincible = true;
+        p->lives--;
     }
 
     // remove inactive bullets from list
@@ -96,7 +121,7 @@ void player_update(player_t* p, collision_manager_t* cm)
     // Keep inside screen
     Vector2 delta;
     delta.x = fmin(GetScreenWidth() - (p->pos.x + p->pivot.x), fmax(-(p->pos.x - p->pivot.x), 0));
-    delta.y = fmin(GetScreenHeight() - (p->pos.y + p->pivot.y), fmax(-(p->pos.y - p->pivot.y), 0));
+    delta.y = fmin(GetScreenHeight() - 76 - (p->pos.y + p->pivot.y), fmax(-(p->pos.y - p->pivot.y), 0));
     p->pos = Vector2Add(p->pos, delta);
 
     // Shoot
@@ -146,7 +171,7 @@ void player_update(player_t* p, collision_manager_t* cm)
 
 void player_draw(player_t* p)
 {
-    DrawTextureRec(p->tex, p->frame, Vector2Subtract(p->pos, p->pivot), WHITE);
+    DrawTextureRec(p->tex, p->frame, Vector2Subtract(p->pos, p->pivot), p->tint);
 
     // Active bullets
     // aiv_list_node_t* current = p->active_bullets.head;
@@ -162,10 +187,20 @@ void player_destroy(player_t* p, collision_manager_t* cm)
     // Transform
     p->pos = (Vector2){0};
 
+    // Vars
+    p->lives = 0;
+    p->max_energy = 0;
+    p->current_energy = 0;
+    p->score = 0;
+    p->invincible = false;
+    p->invincibility_duration = 0;
+    p->invincibility_timer = 0;
+
     // Sprite
     UnloadTexture(p->tex);
     p->frame = (Rectangle){0};
     p->pivot = (Vector2){0};
+    p->tint = WHITE;
 
     // Animation
     p->fps = 0;

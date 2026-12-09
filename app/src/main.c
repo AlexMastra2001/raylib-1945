@@ -3,6 +3,7 @@
 #include "enemies.h"
 #include "background.h"
 #include "collision.h"
+#include "ui.h"
 
 //------------------------------------------------------------------------------------
 // Program main entry point
@@ -30,6 +31,9 @@ int main(void)
     enemy_manager_t em;
     enemy_manager_init(&em);
 
+    ui_t ui;
+    ui_init(&ui);
+
     collision_manager_t cm;
     collision_manager_init(&cm);
 
@@ -40,7 +44,7 @@ int main(void)
     //--------------------------------------------------------------------------------------
 
     // Main game loop
-    while (!WindowShouldClose())    // Detect window close button or ESC key
+    while (!WindowShouldClose() && player.lives > 0)    // Detect window close button or ESC key
     {
         player_input(&player);
 
@@ -48,6 +52,7 @@ int main(void)
         //----------------------------------------------------------------------------------
         // TODO: Update your variables here
         player_update(&player, &cm);
+        ui_update(&ui, &player);
         enemy_manager_update(&em, &cm);
         background_update(&bg);
         collision_manager_update(&cm);
@@ -62,6 +67,7 @@ int main(void)
             background_draw(&bg);
             enemy_manager_draw(&em);
             player_draw(&player);
+            ui_draw(&ui);
 
         EndDrawing();
         //----------------------------------------------------------------------------------
@@ -78,6 +84,7 @@ int main(void)
     player_destroy(&player, &cm);
     
     collision_manager_destroy(&cm);
+    ui_destroy(&ui);
     //--------------------------------------------------------------------------------------
 
     return 0;

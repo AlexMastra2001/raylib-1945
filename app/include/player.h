@@ -29,15 +29,15 @@ typedef struct
     float speed;
 
     // Shoot
-    Texture2D bullet_tex;
-    Vector2 shoot_offset;
-    aiv_list_t active_bullets;
-    aiv_queue_t bullet_pool;
-    int bullet_pool_size;
-    bool can_shoot;
-    bool shoot_pressed;
-    float shoot_cooldown;
-    float shoot_timer;
+    // Texture2D bullet_tex;
+    // Vector2 shoot_offset;
+    // aiv_list_t active_bullets;
+    // aiv_queue_t bullet_pool;
+    // int bullet_pool_size;
+    // bool can_shoot;
+    // bool shoot_pressed;
+    // float shoot_cooldown;
+    // float shoot_timer;
 
     // Collision
     collider_t coll;
@@ -51,6 +51,6 @@ void player_update(player_t* p, collision_manager_t* cm);
 
 void player_draw(player_t* p);
 
-void player_destroy(player_t* p);
+void player_destroy(player_t* p, collision_manager_t* cm);
 
 #endif // PLAYER_H

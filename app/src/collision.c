@@ -1,5 +1,4 @@
 #include "collision.h"
-#include <stdio.h>
 
 void collision_manager_init(collision_manager_t* cm)
 {
@@ -26,12 +25,12 @@ void collision_manager_update(collision_manager_t* cm)
             collider_t* coll2 = (collider_t*)aiv_list_at(&cm->colliders, j);
             if (coll1->mask & coll2->layer)
             {
-                if (CheckCollisionRecs(coll1->bounds, coll2->bounds)) printf("1 collided with 2\n");
+                if (CheckCollisionRecs(coll1->bounds, coll2->bounds)) coll1->collided = true;
             }
 
             if (coll2->mask & coll1->layer)
             {
-                if (CheckCollisionRecs(coll1->bounds, coll2->bounds)) printf("2 collided with 1\n");
+                if (CheckCollisionRecs(coll1->bounds, coll2->bounds)) coll2->collided = true;
             }
         }
     }

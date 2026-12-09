@@ -3,6 +3,7 @@
 
 #include "raylib.h"
 #include "aiv_list.h"
+#include <stdbool.h>
 
 typedef enum
 {
@@ -17,6 +18,7 @@ typedef struct
     Rectangle bounds;
     CollisionLayer layer;
     char mask;
+    bool collided;
 } collider_t;
 
 typedef struct

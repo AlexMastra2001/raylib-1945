@@ -49,8 +49,8 @@ int main(void)
         // TODO: Update your variables here
         player_update(&player, &cm);
         enemy_manager_update(&em, &cm);
-        collision_manager_update(&cm);
         background_update(&bg);
+        collision_manager_update(&cm);
         //----------------------------------------------------------------------------------
 
         // Draw
@@ -71,11 +71,11 @@ int main(void)
     //--------------------------------------------------------------------------------------
     CloseWindow(); // Close window and OpenGL context
 
-    enemy_manager_destroy(&em);
+    enemy_manager_destroy(&em, &cm);
     background_destroy(&bg);
 
     collision_manager_unsub(&cm, &player.coll);
-    player_destroy(&player);
+    player_destroy(&player, &cm);
     
     collision_manager_destroy(&cm);
     //--------------------------------------------------------------------------------------

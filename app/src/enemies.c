@@ -27,19 +27,27 @@ void enemy_init(enemy_t* e)
     e->coll.bounds = (Rectangle){e->pos.x, e->pos.y, e->frame.width, e->frame.height};
     e->coll.layer = ENEMY;
     e->coll.mask |= (PLAYER | PLAYER_BULLET);
+    e->coll.collided = false;
 }
 
 void enemy_update(enemy_t* e)
 {
-    // Deactivate if out of screen
-    if (e->pos.y - e->pivot.y >= GetScreenHeight())
+    if (e->coll.collided)
     {
         e->active = false;
+        return;
     }
 
     // Movement
     float scale_factor = e->speed * GetFrameTime();
     e->pos = Vector2Add(e->pos, Vector2Scale((Vector2){0, 1}, scale_factor));
+
+    // Deactivate if out of screen
+    if (e->pos.y - e->pivot.y >= GetScreenHeight())
+    {
+        e->active = false;
+        return;
+    }
 
     // Animation
     e->timer += GetFrameTime();
@@ -82,6 +90,7 @@ void enemy_destroy(enemy_t* e)
     e->coll.bounds = (Rectangle){0};
     e->coll.layer = 0;
     e->coll.mask = 0;
+    e->coll.collided = false;
 }
 
 void enemy_manager_init(enemy_manager_t* em)
@@ -135,6 +144,7 @@ void enemy_manager_update(enemy_manager_t* em, collision_manager_t* cm)
         enemy_t* e = (enemy_t*)aiv_queue_dequeue(&em->pool);
         e->pos = (Vector2){GetRandomValue(30, 610), GetRandomValue(-80, -30)};
         e->active = true;
+        e->coll.collided = false;
         e->tex = em->en_texs[GetRandomValue(0, NUM_ENEMY_TEX - 1)];
         aiv_list_add(&em->active, e);
         collision_manager_sub(cm, &e->coll);
@@ -155,7 +165,7 @@ void enemy_manager_draw(enemy_manager_t* em)
     }
 }
 
-void enemy_manager_destroy(enemy_manager_t* em)
+void enemy_manager_destroy(enemy_manager_t* em, collision_manager_t* cm)
 {
     while (!aiv_queue_is_empty(&em->pool))
     {
@@ -165,7 +175,9 @@ void enemy_manager_destroy(enemy_manager_t* em)
 
     for (int i = 0; i < em->active.count; ++i)
     {
-        enemy_destroy((enemy_t*)aiv_list_at(&em->active, i));
+        enemy_t* e = (enemy_t*)aiv_list_at(&em->active, i);
+        collision_manager_unsub(cm, &e->coll);
+        enemy_destroy(e);
     }
     aiv_list_destroy(&em->active);
 

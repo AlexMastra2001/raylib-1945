@@ -17,14 +17,25 @@ void bullet_init(bullet_t* b)
 
     // Collision
     b->coll.bounds = (Rectangle){b->pos.x, b->pos.y, 32, 32};
+    b->coll.collided = false;
 }
 
 void bullet_update(bullet_t* b)
 {
+    if (b->coll.collided)
+    {
+        b->active = false;
+        return;
+    }
+
     float scale_factor = b->speed * GetFrameTime();
     b->pos = Vector2Add(b->pos, Vector2Scale(b->dir, scale_factor));
 
-    if (b->pos.y + b->pivot.y <= 0) b->active = false;
+    if (b->pos.y + b->pivot.y <= 0) 
+    {
+        b->active = false;
+        return;
+    }
 
     b->coll.bounds.x = b->pos.x;
     b->coll.bounds.y = b->pos.y;
@@ -53,4 +64,5 @@ void bullet_destroy(bullet_t* b)
     b->coll.bounds = (Rectangle){0};
     b->coll.layer = 0;
     b->coll.mask = 0;
+    b->coll.collided = false;
 }

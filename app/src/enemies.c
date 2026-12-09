@@ -33,8 +33,8 @@ void enemy_update(enemy_t* e)
     }
 
     // Movement
-    float scaleFactor = e->speed * GetFrameTime();
-    e->pos = Vector2Add(e->pos, Vector2Scale((Vector2){0, 1}, scaleFactor));
+    float scale_factor = e->speed * GetFrameTime();
+    e->pos = Vector2Add(e->pos, Vector2Scale((Vector2){0, 1}, scale_factor));
 
     // Animation
     e->timer += GetFrameTime();

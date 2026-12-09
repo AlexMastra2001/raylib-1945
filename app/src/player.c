@@ -1,6 +1,7 @@
 #include "player.h"
 #include <math.h>
 #include "raymath.h"
+#include "bullet.h"
 
 void player_init(player_t* p)
 {
@@ -22,6 +23,25 @@ void player_init(player_t* p)
     // Movement
     p->dir = (Vector2){0};
     p->speed = 150.0f;
+
+    // Shoot
+    p->bullet_tex = LoadTexture("resources/player/bullet.png");
+    p->shoot_offset = (Vector2){0, -p->pivot.y};
+    aiv_list_init(&p->active_bullets);
+    aiv_queue_init(&p->bullet_pool, sizeof(bullet_t));
+    p->bullet_pool_size = 20;
+    // populate pool
+    for (int i = 0; i < p->bullet_pool_size; ++i)
+    {
+        bullet_t b;
+        bullet_init(&b);
+        b.tex = p->bullet_tex;
+        aiv_queue_enqueue(&p->bullet_pool, &b);
+    }
+    p->can_shoot = true;
+    p->shoot_pressed = false;
+    p->shoot_cooldown = 0.3f;
+    p->shoot_timer = 0;
 }
 
 void player_input(player_t* p)
@@ -34,19 +54,56 @@ void player_input(player_t* p)
     if(IsKeyDown(KEY_RIGHT)) p->dir = Vector2Add(p->dir, (Vector2){1, 0});
 
     p->dir = Vector2Normalize(p->dir);
+    
+    p->shoot_pressed = (bool)IsKeyDown(KEY_Z);
 }
 
 void player_update(player_t* p)
 {
+    // remove inactive from list
+    aiv_list_node_t* current = p->active_bullets.head;
+    while (current != NULL)
+    {
+        bullet_t* b = (bullet_t*)current->data;
+        if (!b->active)
+        {
+            aiv_list_remove(&p->active_bullets, b);
+            aiv_queue_enqueue(&p->bullet_pool, b);
+        }
+        current = current->next;
+    }
+
     // Movement
-    float scaleFactor = p->speed * GetFrameTime();
-    p->pos = Vector2Add(p->pos, Vector2Scale(p->dir, scaleFactor));
+    float scale_factor = p->speed * GetFrameTime();
+    p->pos = Vector2Add(p->pos, Vector2Scale(p->dir, scale_factor));
 
     // Keep inside screen
     Vector2 delta;
     delta.x = fmin(GetScreenWidth() - (p->pos.x + p->pivot.x), fmax(-(p->pos.x - p->pivot.x), 0));
     delta.y = fmin(GetScreenHeight() - (p->pos.y + p->pivot.y), fmax(-(p->pos.y - p->pivot.y), 0));
     p->pos = Vector2Add(p->pos, delta);
+
+    // Shoot
+    if (p->can_shoot && p->shoot_pressed)
+    {
+        p->can_shoot = false;
+        if (!aiv_queue_is_empty(&p->bullet_pool))
+        {
+            bullet_t* b = (bullet_t*)aiv_queue_dequeue(&p->bullet_pool);
+            b->pos = Vector2Add(p->pos, p->shoot_offset);
+            b->active = true;
+            aiv_list_add(&p->active_bullets, b);
+        }
+    }
+    else if (!p->can_shoot)
+    {
+        p->shoot_timer += GetFrameTime();
+        if (p->shoot_timer >= p->shoot_cooldown)
+        {
+            p->can_shoot = true;
+            p->shoot_timer = 0;
+        }
+    }
 
     // Animation
     p->timer += GetFrameTime();
@@ -56,11 +113,27 @@ void player_update(player_t* p)
         p->current_frame = ++p->current_frame % p->frame_count;
         p->frame.x = p->frame.width * p->current_frame;
     }
+
+    // Active bullets
+    current = p->active_bullets.head;
+    while (current != NULL)
+    {
+        bullet_update((bullet_t*)current->data);
+        current = current->next;
+    }
 }
 
 void player_draw(player_t* p)
 {
     DrawTextureRec(p->tex, p->frame, Vector2Subtract(p->pos, p->pivot), WHITE);
+
+    // Active bullets
+    aiv_list_node_t* current = p->active_bullets.head;
+    while (current != NULL)
+    {
+        bullet_draw((bullet_t*)current->data);
+        current = current->next;
+    }
 }
 
 void player_destroy(player_t* p)
@@ -83,4 +156,28 @@ void player_destroy(player_t* p)
     // Movement
     p->dir = (Vector2){0};
     p->speed = 0.0f;
+
+    // Shoot
+    UnloadTexture(p->bullet_tex);
+    p->shoot_offset = (Vector2){0};
+    p->bullet_pool_size = 0;
+
+    while (!aiv_queue_is_empty(&p->bullet_pool))
+    {
+        bullet_destroy((bullet_t*)aiv_queue_dequeue(&p->bullet_pool));
+    }
+    aiv_queue_destroy(&p->bullet_pool);
+
+    aiv_list_node_t* current = p->active_bullets.head;
+    while (current != NULL)
+    {
+        bullet_destroy((bullet_t*)current->data);
+        current = current->next;
+    }
+    aiv_list_destroy(&p->active_bullets);
+
+    p->can_shoot = false;
+    p->shoot_pressed = false;
+    p->shoot_cooldown = 0;
+    p->shoot_timer = 0;
 }

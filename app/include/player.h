@@ -2,6 +2,9 @@
 #define PLAYER_H
 
 #include "raylib.h"
+#include "aiv_list.h"
+#include "aiv_queue.h"
+#include <stdbool.h>
 
 typedef struct
 {
@@ -23,6 +26,17 @@ typedef struct
     // Movement
     Vector2 dir;
     float speed;
+
+    // Shoot
+    Texture2D bullet_tex;
+    Vector2 shoot_offset;
+    aiv_list_t active_bullets;
+    aiv_queue_t bullet_pool;
+    int bullet_pool_size;
+    bool can_shoot;
+    bool shoot_pressed;
+    float shoot_cooldown;
+    float shoot_timer;
 } player_t;
 
 void player_init(player_t* p);

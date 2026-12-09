@@ -60,6 +60,20 @@ void aiv_list_remove(aiv_list_t* l, void* item)
     }
 }
 
+void* aiv_list_at(aiv_list_t* l, size_t index)
+{
+    if (index >= l->count) return NULL;
+    if (index == l->count - 1) return l->tail->data;
+    int counter = 0;
+    aiv_list_node_t* current = l->head;
+    while (counter < index)
+    {
+        current = current->next;
+        counter++;
+    }
+    return current->data;
+}
+
 bool aiv_list_is_empty(aiv_list_t* l)
 {
     return l->count == 0;

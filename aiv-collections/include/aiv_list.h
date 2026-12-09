@@ -33,6 +33,8 @@ _DLL_EXPORT void aiv_list_add(aiv_list_t* l, void* item);
 
 _DLL_EXPORT void aiv_list_remove(aiv_list_t* l, void* item);
 
+_DLL_EXPORT void* aiv_list_at(aiv_list_t* l, size_t index);
+
 _DLL_EXPORT bool aiv_list_is_empty(aiv_list_t* l);
 
 _DLL_EXPORT void aiv_list_destroy(aiv_list_t* l);

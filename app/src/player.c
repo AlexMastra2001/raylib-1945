@@ -92,12 +92,19 @@ void player_update(player_t* p, collision_manager_t* cm)
             p->coll.collided = false;
             p->invincibility_timer = 0;
             p->tint = WHITE;
+            collision_manager_sub(cm, &p->coll);
         }
     }
     else if (p->coll.collided)
     {
         p->invincible = true;
-        p->lives--;
+        collision_manager_unsub(cm, &p->coll);
+        p->current_energy -= 10;
+        if (p->current_energy <= 0)
+        {
+            p->lives--;
+            p->current_energy = p->max_energy;
+        }
     }
 
     // remove inactive bullets from list

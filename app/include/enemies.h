@@ -2,7 +2,6 @@
 #define ENEMIES_H
 
 #include "raylib.h"
-#include "aiv_queue.h"
 #include "aiv_list.h"
 #include "collision.h"
 #include <stdbool.h>
@@ -37,24 +36,21 @@ typedef struct
 
 typedef struct
 {
-    // list of active
-    aiv_list_t active;
-    // pool of inactive
-    aiv_queue_t pool;
-    int pool_size;
+    // Enemies
+    Texture2D en_texs[NUM_ENEMY_TEX];
+    aiv_list_t enemies;
+    int num_enemies;
 
     // Spawn
     float next_spawn;
     float timer;
 
-    // Texture
-    Texture2D en_texs[NUM_ENEMY_TEX];
+    // Bullets
+    Texture2D bullet_tex;
+    aiv_list_t bullets;
+    int num_bullets;
 
     // Shoot
-    Texture2D bullet_tex;
-    aiv_list_t active_bullets;
-    aiv_queue_t bullet_pool;
-    int bullet_pool_size;
     Vector2 shoot_offset;
     float shoot_cooldown;
     float shoot_timer;

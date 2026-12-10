@@ -22,6 +22,7 @@ void bullet_init(bullet_t* b)
 
 void bullet_update(bullet_t* b)
 {
+    if (!b->active) return;
     if (b->coll.collided)
     {
         b->active = false;
@@ -31,10 +32,11 @@ void bullet_update(bullet_t* b)
     float scale_factor = b->speed * GetFrameTime();
     b->pos = Vector2Add(b->pos, Vector2Scale(b->dir, scale_factor));
 
-    // if (b->pos.y + b->pivot.y <= 0 || b->pos.y - b->pivot.y >= GetScreenHeight() - 76)
-    // {
-    //     b->active = false;
-    // }
+    if (b->pos.y + b->pivot.y <= 0 || b->pos.y - b->pivot.y >= GetScreenHeight() - 76)
+    {
+        b->active = false;
+        return;
+    }
 
     b->coll.bounds.x = b->pos.x;
     b->coll.bounds.y = b->pos.y;
@@ -42,6 +44,7 @@ void bullet_update(bullet_t* b)
 
 void bullet_draw(bullet_t* b)
 {
+    if (!b->active) return;
     DrawTexture(b->tex, b->pos.x - b->pivot.x, b->pos.y - b->pivot.y, WHITE);
 }
 

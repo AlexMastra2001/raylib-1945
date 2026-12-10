@@ -1,6 +1,6 @@
 #include "enemies.h"
-#include "raymath.h"
 #include "bullet.h"
+#include "raymath.h"
 #include <stdlib.h>
 
 void enemy_init(enemy_t* e)
@@ -33,6 +33,7 @@ void enemy_init(enemy_t* e)
 
 void enemy_update(enemy_t* e)
 {
+    if (!e->active) return;
     if (e->coll.collided)
     {
         e->active = false;
@@ -65,6 +66,7 @@ void enemy_update(enemy_t* e)
 
 void enemy_draw(enemy_t* e)
 {
+    if (!e->active) return;
     DrawTextureRec(e->tex, e->frame, Vector2Subtract(e->pos, e->pivot), WHITE);
 }
 
@@ -96,23 +98,7 @@ void enemy_destroy(enemy_t* e)
 
 void enemy_manager_init(enemy_manager_t* em)
 {
-    aiv_queue_init(&em->pool, sizeof(enemy_t));
-    // populate pool
-    em->pool_size = 15;
-    for (int i = 0; i < em->pool_size; ++i)
-    {
-        enemy_t e;
-        enemy_init(&e);
-        aiv_queue_enqueue(&em->pool, &e);
-    }
-    // init list
-    aiv_list_init(&em->active);
-
-    // Spawn
-    em->next_spawn = 1.5f + (rand() / RAND_MAX) * 3.5f;
-    em->timer = 0;
-
-    // Texture
+    // Enemies
     char tex_path[40];
     for (int i = 0; i < NUM_ENEMY_TEX; ++i)
     {
@@ -120,21 +106,36 @@ void enemy_manager_init(enemy_manager_t* em)
         em->en_texs[i] = LoadTexture(tex_path);
     }
 
-    // Shoot
-    em->bullet_tex = LoadTexture("resources/enemy/enemybullet1.png");
-    aiv_list_init(&em->active_bullets);
-    aiv_queue_init(&em->bullet_pool, sizeof(bullet_t));
-    em->bullet_pool_size = 20;
-    for (int i = 0; i < em->bullet_pool_size; ++i)
+    aiv_list_init(&em->enemies);
+    em->num_enemies = 15;
+    for (int i = 0; i < em->num_enemies; ++i)
     {
-        bullet_t b;
-        bullet_init(&b);
-        b.tex = em->bullet_tex;
-        b.dir = (Vector2){0, 1};
-        b.coll.layer = ENEMY_BULLET;
-        b.coll.mask |= (PLAYER | PLAYER_BULLET);
-        aiv_queue_enqueue(&em->bullet_pool, &b);
+        enemy_t* e = (enemy_t*)malloc(sizeof(enemy_t));
+        enemy_init(e);
+        aiv_list_add(&em->enemies, e);
     }
+
+    // Spawn
+    em->next_spawn = 1.5f + (rand() / RAND_MAX) * 3.5f;
+    em->timer = 0;
+
+    // Bullets
+    em->bullet_tex = LoadTexture("resources/enemy/enemybullet1.png");
+    
+    aiv_list_init(&em->bullets);
+    em->num_bullets = 20;
+    for (int i = 0; i < em->num_bullets; ++i)
+    {
+        bullet_t* b = (bullet_t*)malloc(sizeof(bullet_t));
+        bullet_init(b);
+        b->tex = em->bullet_tex;
+        b->dir = (Vector2){0, 1};
+        b->coll.layer = ENEMY_BULLET;
+        b->coll.mask |= (PLAYER | PLAYER_BULLET);
+        aiv_list_add(&em->bullets, b);
+    }
+
+    // Shoot
     em->shoot_offset = (Vector2){0, 16};
     em->shoot_cooldown = 0.7f + (rand() / RAND_MAX) * 1.7f;
     em->shoot_timer = 0;
@@ -142,160 +143,136 @@ void enemy_manager_init(enemy_manager_t* em)
 
 void enemy_manager_update(enemy_manager_t* em, collision_manager_t* cm)
 {
-    // remove inactive enemies from list
-    aiv_list_node_t* current = em->active.head;
-    while (current != NULL)
+    int* active_en_indexes = (int*)malloc(em->num_enemies * sizeof(int));
+    int active_ctr = 0;
+    // unsub inactive enemies and bullets from collision manager
+    for (int i = 0; i < em->enemies.count; ++i)
     {
-        enemy_t* e = (enemy_t*)current->data;
-        current = current->next;
+        enemy_t* e = (enemy_t*)aiv_list_at(&em->enemies, i);
         if (!e->active)
         {
-            aiv_queue_enqueue(&em->pool, e);
-            aiv_list_remove(&em->active, e);
             collision_manager_unsub(cm, &e->coll);
         }
+        else
+        {
+            active_en_indexes[active_ctr++] = i;
+        }
     }
-
-    // remove inactive bullets from list
-    current = em->active_bullets.head;
-    while (current != NULL)
+    for (int i = 0; i < em->bullets.count; ++i)
     {
-        bullet_t* b = (bullet_t*)current->data;
-        current = current->next;
+        bullet_t* b = (bullet_t*)aiv_list_at(&em->bullets, i);
         if (!b->active)
         {
-            aiv_queue_enqueue(&em->bullet_pool, b);
-            aiv_list_remove(&em->active_bullets, b);
             collision_manager_unsub(cm, &b->coll);
         }
     }
 
-    // spawn enemy if spawn timer ended and queue not empty
+    // try spawn enemy if spawn timer ended
     em->timer += GetFrameTime();
-    if (!aiv_queue_is_empty(&em->pool) && em->timer >= em->next_spawn)
+    if (em->timer >= em->next_spawn)
     {
-        em->next_spawn = 1.5f + (rand() / RAND_MAX) * 3.5f;
-        em->timer = 0;
-        enemy_t* e = (enemy_t*)aiv_queue_dequeue(&em->pool);
-        e->pos = (Vector2){GetRandomValue(30, 610), GetRandomValue(-80, -30)};
-        e->active = true;
-        e->coll.collided = false;
-        e->tex = em->en_texs[GetRandomValue(0, NUM_ENEMY_TEX - 1)];
-        aiv_list_add(&em->active, e);
-        collision_manager_sub(cm, &e->coll);
+        for (int i = 0; i < em->enemies.count; ++i)
+        {
+            enemy_t* e = (enemy_t*)aiv_list_at(&em->enemies, i);
+            if (!e->active)
+            {
+                em->next_spawn = 1.5f + (rand() / RAND_MAX) * 3.5f;
+                em->timer = 0;
+                e->pos = (Vector2){GetRandomValue(30, 610), GetRandomValue(-80, -30)};
+                e->active = true;
+                e->coll.collided = false;
+                e->tex = em->en_texs[GetRandomValue(0, NUM_ENEMY_TEX - 1)];
+                collision_manager_sub(cm, &e->coll);
+                break;
+            }
+        }
     }
 
-    // spawn bullets if shoot timer ended and queue not empty
+    // try shoot bullet if shoot timer ended
     em->shoot_timer += GetFrameTime();
-    if (!aiv_queue_is_empty(&em->bullet_pool) && !aiv_list_is_empty(&em->active) && em->shoot_timer >= em->shoot_cooldown)
+    if (active_ctr > 0 && em->shoot_timer >= em->shoot_cooldown)
     {
-        // em->shoot_cooldown = 0.7f + (rand() / RAND_MAX) * 1.7f;
-        // em->shoot_timer = 0;
-        
-        // int min = em->bullet_pool.count < em->active.count ? em->bullet_pool.count : em->active.count;
-        // int num_bullets = GetRandomValue(1, min);
-        // int* indexes = (int*)malloc(num_bullets * sizeof(int));
-        // int counter = 0;
-        // for (int i = 0; i < em->active.count; ++i)
-        // {
-        //     if (counter >= num_bullets) break;
-        //     int tot_left = em->active.count - i;
-        //     int find_left = num_bullets - counter;
-        //     if (GetRandomValue(0, tot_left - 1) < find_left)
-        //     {
-        //         indexes[counter] = i;
-        //         counter++;
-        //     }
-        // }
-        // for (int i = 0; i < num_bullets; ++i)
-        // {
-        //     bullet_t* b = (bullet_t*)aiv_queue_dequeue(&em->bullet_pool);
-        //     b->pos = Vector2Add(((enemy_t*)aiv_list_at(&em->active, indexes[i]))->pos, em->shoot_offset);
-        //     b->active = true;
-        //     b->coll.collided = false;
-        //     aiv_list_add(&em->active_bullets, b);
-        //     collision_manager_sub(cm, &b->coll);
-        // }
-
-        em->shoot_cooldown = 0.7f + (rand() / RAND_MAX) * 1.7f;
-        em->shoot_timer = 0;
-        bullet_t* e = (bullet_t*)aiv_queue_dequeue(&em->bullet_pool);
-        e->pos = (Vector2){GetRandomValue(30, 610), GetRandomValue(-80, -30)};
-        e->active = true;
-        e->coll.collided = false;
-        aiv_list_add(&em->active_bullets, e);
-        collision_manager_sub(cm, &e->coll);
+        for (int i = 0; i < em->bullets.count; ++i)
+        {
+            bullet_t* b = (bullet_t*)aiv_list_at(&em->bullets, i);
+            if (!b->active)
+            {
+                em->shoot_cooldown = 0.7f + (rand() / RAND_MAX) * 1.7f;
+                em->shoot_timer = 0;
+                b->pos = Vector2Add(((enemy_t*)aiv_list_at(&em->enemies, active_en_indexes[GetRandomValue(0, active_ctr - 1)]))->pos, em->shoot_offset);
+                b->active = true;
+                b->coll.collided = false;
+                collision_manager_sub(cm, &b->coll);
+                break;
+            }
+        }
     }
 
-    // update active enemies
-    for (int i = 0; i < em->active.count; ++i)
+    free(active_en_indexes);
+
+    // update enemies
+    for (int i = 0; i < em->enemies.count; ++i)
     {
-        enemy_update((enemy_t*)aiv_list_at(&em->active, i));
+        enemy_update((enemy_t*)aiv_list_at(&em->enemies, i));
     }
 
-    // update active bullets
-    for (int i = 0; i < em->active_bullets.count; ++i)
+    // update bullets
+    for (int i = 0; i < em->bullets.count; ++i)
     {
-        bullet_update((bullet_t*)aiv_list_at(&em->active_bullets, i));
+        bullet_update((bullet_t*)aiv_list_at(&em->bullets, i));
     }
 }
 
 void enemy_manager_draw(enemy_manager_t* em)
 {
-    // draw only active enemies
-    for (int i = 0; i < em->active.count; ++i)
+    // draw enemies
+    for (int i = 0; i < em->enemies.count; ++i)
     {
-        enemy_draw((enemy_t*)aiv_list_at(&em->active, i));
+        enemy_draw((enemy_t*)aiv_list_at(&em->enemies, i));
     }
 
-    // draw only active bullets
-    for (int i = 0; i < em->active_bullets.count; ++i)
+    // draw bullets
+    for (int i = 0; i < em->bullets.count; ++i)
     {
-        bullet_draw((bullet_t*)aiv_list_at(&em->active_bullets, i));
+        bullet_draw((bullet_t*)aiv_list_at(&em->bullets, i));
     }
 }
 
 void enemy_manager_destroy(enemy_manager_t* em, collision_manager_t* cm)
 {
-    while (!aiv_queue_is_empty(&em->pool))
+    // Enemies
+    for (int i = 0; i < NUM_ENEMY_TEX; ++i)
     {
-        enemy_destroy((enemy_t*)aiv_queue_dequeue(&em->pool));
+        UnloadTexture(em->en_texs[i]);
     }
-    aiv_queue_destroy(&em->pool);
-
-    for (int i = 0; i < em->active.count; ++i)
+    for (int i = 0; i < em->enemies.count; ++i)
     {
-        enemy_t* e = (enemy_t*)aiv_list_at(&em->active, i);
+        enemy_t* e = (enemy_t*)aiv_list_at(&em->enemies, i);
         collision_manager_unsub(cm, &e->coll);
         enemy_destroy(e);
+        free(e);
     }
-    aiv_list_destroy(&em->active);
+    aiv_list_destroy(&em->enemies);
+    em->num_enemies = 0;
 
     // Spawn
     em->next_spawn = 0;
     em->timer = 0;
 
-    // Texture
-    for (int i = 0; i < NUM_ENEMY_TEX; ++i)
+    // Bullets
+    UnloadTexture(em->bullet_tex);
+    for (int i = 0; i < em->bullets.count; ++i)
     {
-        UnloadTexture(em->en_texs[i]);
+        bullet_t* b = (bullet_t*)aiv_list_at(&em->bullets, i);
+        collision_manager_unsub(cm, &b->coll);
+        bullet_destroy(b);
+        free(b);
     }
+    aiv_list_destroy(&em->bullets);
+    em->num_bullets = 0;
 
     // Shoot
-    UnloadTexture(em->bullet_tex);
-    while (!aiv_queue_is_empty(&em->bullet_pool))
-    {
-        bullet_destroy((bullet_t*)aiv_queue_dequeue(&em->bullet_pool));
-    }
-    aiv_queue_destroy(&em->bullet_pool);
-
-    for (int i = 0; i < em->active_bullets.count; ++i)
-    {
-        bullet_destroy((bullet_t*)aiv_list_at(&em->active_bullets, i));
-    }
-    aiv_list_destroy(&em->active_bullets);
     em->shoot_offset = (Vector2){0};
-    em->bullet_pool_size = 0;
     em->shoot_cooldown = 0;
     em->shoot_timer = 0;
 }

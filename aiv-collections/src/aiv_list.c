@@ -30,6 +30,7 @@ void aiv_list_add(aiv_list_t* l, void* item)
 void aiv_list_remove(aiv_list_t* l, void* item)
 {
     aiv_list_node_t* node = l->head;
+    if (node == NULL) return;
     if (node->data == item)
     {
         node = node->next;

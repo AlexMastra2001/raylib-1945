@@ -99,7 +99,7 @@ void player_update(player_t* p, collision_manager_t* cm)
     {
         p->invincible = true;
         collision_manager_unsub(cm, &p->coll);
-        p->current_energy -= 10;
+        p->current_energy -= 20;
         if (p->current_energy <= 0)
         {
             p->lives--;

@@ -31,11 +31,10 @@ void bullet_update(bullet_t* b)
     float scale_factor = b->speed * GetFrameTime();
     b->pos = Vector2Add(b->pos, Vector2Scale(b->dir, scale_factor));
 
-    if (b->pos.y + b->pivot.y <= 0) 
-    {
-        b->active = false;
-        return;
-    }
+    // if (b->pos.y + b->pivot.y <= 0 || b->pos.y - b->pivot.y >= GetScreenHeight() - 76)
+    // {
+    //     b->active = false;
+    // }
 
     b->coll.bounds.x = b->pos.x;
     b->coll.bounds.y = b->pos.y;

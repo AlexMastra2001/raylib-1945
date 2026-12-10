@@ -49,6 +49,15 @@ typedef struct
 
     // Texture
     Texture2D en_texs[NUM_ENEMY_TEX];
+
+    // Shoot
+    Texture2D bullet_tex;
+    aiv_list_t active_bullets;
+    aiv_queue_t bullet_pool;
+    int bullet_pool_size;
+    Vector2 shoot_offset;
+    float shoot_cooldown;
+    float shoot_timer;
 } enemy_manager_t;
 
 void enemy_init(enemy_t* e);

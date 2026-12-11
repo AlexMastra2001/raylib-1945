@@ -11,10 +11,10 @@ void player_init(player_t* p, collision_manager_t* cm)
     p->pos = (Vector2){320, 430 - 76};
 
     // Vars
+    p->score = 0;
     p->lives = 3;
     p->max_energy = 100;
     p->current_energy = p->max_energy;
-    p->score = 0;
     p->invincibility_duration = 3.0f;
     p->invincibility_timer = 0;
 
@@ -61,6 +61,7 @@ void player_init(player_t* p, collision_manager_t* cm)
     p->coll.active = true;
     p->coll.bounds = (Rectangle){p->pos.x, p->pos.y, p->frame.width, p->frame.height};
     p->coll.layer = PLAYER;
+    p->coll.mask = 0;
     p->coll.mask |= (ENEMY | ENEMY_BULLET);
     p->coll.collided = false;
     collision_manager_sub(cm, &p->coll);
@@ -69,6 +70,7 @@ void player_init(player_t* p, collision_manager_t* cm)
 void player_input(player_t* p)
 {
     p->dir = (Vector2){0};
+    p->shoot_pressed = false;
     if (!p->coll.active) return;
 
     if(IsKeyDown(KEY_UP)) p->dir = Vector2Add(p->dir, (Vector2){0, -1});
@@ -161,13 +163,15 @@ void player_update(player_t* p)
         bullet_update((bullet_t*)aiv_list_at(&p->bullets, i));
     }
 
-    p->coll.bounds.x = p->pos.x;
-    p->coll.bounds.y = p->pos.y;
+    p->coll.bounds.x = p->pos.x - p->pivot.x;
+    p->coll.bounds.y = p->pos.y - p->pivot.y;
 }
 
 void player_draw(player_t* p)
 {
     DrawTextureRec(p->tex, p->frame, Vector2Subtract(p->pos, p->pivot), p->tint);
+    // draw collider
+    // DrawRectangleLines(p->coll.bounds.x, p->coll.bounds.y, p->coll.bounds.width, p->coll.bounds.height, LIME);
 
     // draw bullets
     for (int i = 0; i < p->bullets.count; ++i)
@@ -182,10 +186,10 @@ void player_destroy(player_t* p, collision_manager_t* cm)
     p->pos = (Vector2){0};
 
     // Vars
+    p->score = 0;
     p->lives = 0;
     p->max_energy = 0;
     p->current_energy = 0;
-    p->score = 0;
     p->invincibility_duration = 0;
     p->invincibility_timer = 0;
 

@@ -12,10 +12,10 @@ typedef struct
     Vector2 pos;
 
     // Vars
+    int score;
     int lives;
     float current_energy;
     float max_energy;
-    int score;
     float invincibility_duration;
     float invincibility_timer;
 

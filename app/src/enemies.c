@@ -28,6 +28,7 @@ void enemy_init(enemy_t* e)
     e->coll.active = false;
     e->coll.bounds = (Rectangle){e->pos.x, e->pos.y, e->frame.width, e->frame.height};
     e->coll.layer = ENEMY;
+    e->coll.mask = 0;
     e->coll.mask |= (PLAYER | PLAYER_BULLET);
     e->coll.collided = false;
 }
@@ -45,9 +46,9 @@ void enemy_update(enemy_t* e)
     // Movement
     float scale_factor = e->speed * GetFrameTime();
     e->pos = Vector2Add(e->pos, Vector2Scale((Vector2){0, 1}, scale_factor));
-
+    
     // Deactivate if out of screen
-    if (e->pos.y - e->pivot.y >= GetScreenHeight() - 76)
+    if (e->pos.y - e->pivot.y >= (GetScreenHeight() - 76))
     {
         e->active = false;
         e->coll.active = false;
@@ -63,14 +64,16 @@ void enemy_update(enemy_t* e)
         e->frame.x = e->frame.width * e->current_frame;
     }
 
-    e->coll.bounds.x = e->pos.x;
-    e->coll.bounds.y = e->pos.y;
+    e->coll.bounds.x = e->pos.x - e->pivot.x;
+    e->coll.bounds.y = e->pos.y - e->pivot.y;
 }
 
 void enemy_draw(enemy_t* e)
 {
     if (!e->active) return;
     DrawTextureRec(e->tex, e->frame, Vector2Subtract(e->pos, e->pivot), WHITE);
+    // draw collider
+    // DrawRectangleLines(e->coll.bounds.x, e->coll.bounds.y, e->coll.bounds.width, e->coll.bounds.height, LIME);
 }
 
 void enemy_destroy(enemy_t* e)
@@ -147,7 +150,7 @@ void enemy_manager_init(enemy_manager_t* em, collision_manager_t* cm)
     em->shoot_timer = 0;
 }
 
-void enemy_manager_update(enemy_manager_t* em)
+void enemy_manager_update(enemy_manager_t* em, player_t* p)
 {
     // count active enemies
     int* active_en_indexes = (int*)malloc(em->num_enemies * sizeof(int));
@@ -157,6 +160,7 @@ void enemy_manager_update(enemy_manager_t* em)
         enemy_t* e = (enemy_t*)aiv_list_at(&em->enemies, i);
         if (e->active)
         {
+            if (e->coll.collided) p->score += 100;
             active_en_indexes[active_ctr++] = i;
         }
     }

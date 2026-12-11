@@ -17,6 +17,7 @@ void bullet_init(bullet_t* b)
 
     // Collision
     b->coll.active = false;
+    b->coll.mask = 0;
     b->coll.bounds = (Rectangle){b->pos.x, b->pos.y, 32, 32};
     b->coll.collided = false;
 }
@@ -41,14 +42,16 @@ void bullet_update(bullet_t* b)
         return;
     }
 
-    b->coll.bounds.x = b->pos.x;
-    b->coll.bounds.y = b->pos.y;
+    b->coll.bounds.x = b->pos.x - b->pivot.x;
+    b->coll.bounds.y = b->pos.y - b->pivot.y;
 }
 
 void bullet_draw(bullet_t* b)
 {
     if (!b->active) return;
     DrawTexture(b->tex, b->pos.x - b->pivot.x, b->pos.y - b->pivot.y, WHITE);
+    // draw collider
+    // DrawRectangleLines(b->coll.bounds.x, b->coll.bounds.y, b->coll.bounds.width, b->coll.bounds.height, LIME);
 }
 
 void bullet_destroy(bullet_t* b)

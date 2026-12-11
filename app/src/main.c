@@ -49,7 +49,7 @@ int main(void)
         // TODO: Update your variables here
         player_update(&player);
         ui_update(&ui, &player);
-        enemy_manager_update(&em);
+        enemy_manager_update(&em, &player);
         background_update(&bg);
         collision_manager_update(&cm);
         //----------------------------------------------------------------------------------

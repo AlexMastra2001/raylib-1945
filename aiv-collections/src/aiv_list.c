@@ -82,14 +82,17 @@ bool aiv_list_is_empty(aiv_list_t* l)
 void aiv_list_destroy(aiv_list_t* l)
 {
     aiv_list_node_t* current = l->head;
-    aiv_list_node_t* next = current->next;
-    while(next != NULL)
+    if (current)
     {
+        aiv_list_node_t* next = current->next;
+        while(next != NULL)
+        {
+            free(current);
+            current = next;
+            next = next->next;
+        }
         free(current);
-        current = next;
-        next = next->next;
     }
-    free(current);
     l->head = NULL;
     l->tail = NULL;
     l->count = 0;

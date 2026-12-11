@@ -25,6 +25,7 @@ void enemy_init(enemy_t* e)
     e->speed = 120.0f;
 
     // Collision
+    e->coll.active = false;
     e->coll.bounds = (Rectangle){e->pos.x, e->pos.y, e->frame.width, e->frame.height};
     e->coll.layer = ENEMY;
     e->coll.mask |= (PLAYER | PLAYER_BULLET);
@@ -37,6 +38,7 @@ void enemy_update(enemy_t* e)
     if (e->coll.collided)
     {
         e->active = false;
+        e->coll.active = false;
         return;
     }
 
@@ -48,6 +50,7 @@ void enemy_update(enemy_t* e)
     if (e->pos.y - e->pivot.y >= GetScreenHeight() - 76)
     {
         e->active = false;
+        e->coll.active = false;
         return;
     }
 
@@ -90,13 +93,14 @@ void enemy_destroy(enemy_t* e)
     e->speed = 0.0f;
 
     // Collision
+    e->coll.active = false;
     e->coll.bounds = (Rectangle){0};
     e->coll.layer = 0;
     e->coll.mask = 0;
     e->coll.collided = false;
 }
 
-void enemy_manager_init(enemy_manager_t* em)
+void enemy_manager_init(enemy_manager_t* em, collision_manager_t* cm)
 {
     // Enemies
     char tex_path[40];
@@ -113,6 +117,7 @@ void enemy_manager_init(enemy_manager_t* em)
         enemy_t* e = (enemy_t*)malloc(sizeof(enemy_t));
         enemy_init(e);
         aiv_list_add(&em->enemies, e);
+        collision_manager_sub(cm, &e->coll);
     }
 
     // Spawn
@@ -133,6 +138,7 @@ void enemy_manager_init(enemy_manager_t* em)
         b->coll.layer = ENEMY_BULLET;
         b->coll.mask |= (PLAYER | PLAYER_BULLET);
         aiv_list_add(&em->bullets, b);
+        collision_manager_sub(cm, &b->coll);
     }
 
     // Shoot
@@ -141,31 +147,19 @@ void enemy_manager_init(enemy_manager_t* em)
     em->shoot_timer = 0;
 }
 
-void enemy_manager_update(enemy_manager_t* em, collision_manager_t* cm)
+void enemy_manager_update(enemy_manager_t* em)
 {
+    // count active enemies
     int* active_en_indexes = (int*)malloc(em->num_enemies * sizeof(int));
     int active_ctr = 0;
-    // unsub inactive enemies and bullets from collision manager
     for (int i = 0; i < em->enemies.count; ++i)
     {
         enemy_t* e = (enemy_t*)aiv_list_at(&em->enemies, i);
-        if (!e->active)
-        {
-            // collision_manager_unsub(cm, &e->coll);
-        }
-        else
+        if (e->active)
         {
             active_en_indexes[active_ctr++] = i;
         }
     }
-    // for (int i = 0; i < em->bullets.count; ++i)
-    // {
-    //     bullet_t* b = (bullet_t*)aiv_list_at(&em->bullets, i);
-    //     if (!b->active)
-    //     {
-    //         collision_manager_unsub(cm, &b->coll);
-    //     }
-    // }
 
     // try spawn enemy if spawn timer ended
     em->timer += GetFrameTime();
@@ -180,9 +174,9 @@ void enemy_manager_update(enemy_manager_t* em, collision_manager_t* cm)
                 em->timer = 0;
                 e->pos = (Vector2){GetRandomValue(30, 610), GetRandomValue(-80, -30)};
                 e->active = true;
+                e->coll.active = true;
                 e->coll.collided = false;
                 e->tex = em->en_texs[GetRandomValue(0, NUM_ENEMY_TEX - 1)];
-                // collision_manager_sub(cm, &e->coll);
                 break;
             }
         }
@@ -201,8 +195,8 @@ void enemy_manager_update(enemy_manager_t* em, collision_manager_t* cm)
                 em->shoot_timer = 0;
                 b->pos = Vector2Add(((enemy_t*)aiv_list_at(&em->enemies, active_en_indexes[GetRandomValue(0, active_ctr - 1)]))->pos, em->shoot_offset);
                 b->active = true;
+                b->coll.active = true;
                 b->coll.collided = false;
-                // collision_manager_sub(cm, &b->coll);
                 break;
             }
         }
@@ -248,7 +242,7 @@ void enemy_manager_destroy(enemy_manager_t* em, collision_manager_t* cm)
     for (int i = 0; i < em->enemies.count; ++i)
     {
         enemy_t* e = (enemy_t*)aiv_list_at(&em->enemies, i);
-        // collision_manager_unsub(cm, &e->coll);
+        collision_manager_unsub(cm, &e->coll);
         enemy_destroy(e);
         free(e);
     }
@@ -264,7 +258,7 @@ void enemy_manager_destroy(enemy_manager_t* em, collision_manager_t* cm)
     for (int i = 0; i < em->bullets.count; ++i)
     {
         bullet_t* b = (bullet_t*)aiv_list_at(&em->bullets, i);
-        // collision_manager_unsub(cm, &b->coll);
+        collision_manager_unsub(cm, &b->coll);
         bullet_destroy(b);
         free(b);
     }

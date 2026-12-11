@@ -15,6 +15,7 @@ typedef enum
 
 typedef struct
 {
+    bool active;
     Rectangle bounds;
     CollisionLayer layer;
     char mask;

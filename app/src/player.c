@@ -5,7 +5,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-void player_init(player_t* p)
+void player_init(player_t* p, collision_manager_t* cm)
 {
     // Transform
     p->pos = (Vector2){320, 430 - 76};
@@ -15,7 +15,6 @@ void player_init(player_t* p)
     p->max_energy = 100;
     p->current_energy = p->max_energy;
     p->score = 0;
-    p->invincible = false;
     p->invincibility_duration = 3.0f;
     p->invincibility_timer = 0;
 
@@ -49,6 +48,7 @@ void player_init(player_t* p)
         b->coll.layer = PLAYER_BULLET;
         b->coll.mask |= (ENEMY | ENEMY_BULLET);
         aiv_list_add(&p->bullets, b);
+        collision_manager_sub(cm, &b->coll);
     }
 
     // Shoot
@@ -58,16 +58,18 @@ void player_init(player_t* p)
     p->shoot_timer = 0;
 
     // Collision
+    p->coll.active = true;
     p->coll.bounds = (Rectangle){p->pos.x, p->pos.y, p->frame.width, p->frame.height};
     p->coll.layer = PLAYER;
     p->coll.mask |= (ENEMY | ENEMY_BULLET);
     p->coll.collided = false;
+    collision_manager_sub(cm, &p->coll);
 }
 
 void player_input(player_t* p)
 {
     p->dir = (Vector2){0};
-    if (p->invincible) return;
+    if (!p->coll.active) return;
 
     if(IsKeyDown(KEY_UP)) p->dir = Vector2Add(p->dir, (Vector2){0, -1});
     if(IsKeyDown(KEY_DOWN)) p->dir = Vector2Add(p->dir, (Vector2){0, 1});
@@ -80,33 +82,31 @@ void player_input(player_t* p)
     p->shoot_pressed = (bool)IsKeyDown(KEY_Z);
 }
 
-void player_update(player_t* p/*, collision_manager_t* cm*/)
+void player_update(player_t* p)
 {
-    // if (p->invincible)
-    // {
-    //     p->invincibility_timer += GetFrameTime();
-    //     float alpha_delta = 255 * 2 * GetFrameTime();
-    //     p->tint.a = (int)(p->invincibility_timer / 1.5f) % 2 == 0 ? p->tint.a - alpha_delta : p->tint.a + alpha_delta;
-    //     if (p->invincibility_timer >= p->invincibility_duration)
-    //     {
-    //         p->invincible = false;
-    //         p->coll.collided = false;
-    //         p->invincibility_timer = 0;
-    //         p->tint = WHITE;
-    //         // collision_manager_sub(cm, &p->coll);
-    //     }
-    // }
-    // else if (p->coll.collided)
-    // {
-    //     p->invincible = true;
-    //     // collision_manager_unsub(cm, &p->coll);
-    //     p->current_energy -= 20;
-    //     if (p->current_energy <= 0)
-    //     {
-    //         p->lives--;
-    //         p->current_energy = p->max_energy;
-    //     }
-    // }
+    if (!p->coll.active)
+    {
+        p->invincibility_timer += GetFrameTime();
+        float alpha_delta = 255 * 2 * GetFrameTime();
+        p->tint.a = (int)(p->invincibility_timer / 1.5f) % 2 == 0 ? p->tint.a - alpha_delta : p->tint.a + alpha_delta;
+        if (p->invincibility_timer >= p->invincibility_duration)
+        {
+            p->coll.active = true;
+            p->coll.collided = false;
+            p->invincibility_timer = 0;
+            p->tint = WHITE;
+        }
+    }
+    else if (p->coll.collided)
+    {
+        p->coll.active = false;
+        p->current_energy -= 20;
+        if (p->current_energy <= 0)
+        {
+            p->lives--;
+            p->current_energy = p->max_energy;
+        }
+    }
 
     // Movement
     float scale_factor = p->speed * GetFrameTime();
@@ -130,8 +130,8 @@ void player_update(player_t* p/*, collision_manager_t* cm*/)
                 b->pos = p->pos;
                 b->pos.y -= p->frame.height * 0.5f;
                 b->active = true;
+                b->coll.active = true;
                 b->coll.collided = false;
-                // collision_manager_sub(cm, &b->coll);
                 break;
             }
         }
@@ -176,7 +176,7 @@ void player_draw(player_t* p)
     }
 }
 
-void player_destroy(player_t* p/*, collision_manager_t* cm*/)
+void player_destroy(player_t* p, collision_manager_t* cm)
 {
     // Transform
     p->pos = (Vector2){0};
@@ -186,7 +186,6 @@ void player_destroy(player_t* p/*, collision_manager_t* cm*/)
     p->max_energy = 0;
     p->current_energy = 0;
     p->score = 0;
-    p->invincible = false;
     p->invincibility_duration = 0;
     p->invincibility_timer = 0;
 
@@ -212,7 +211,7 @@ void player_destroy(player_t* p/*, collision_manager_t* cm*/)
     for (int i = 0; i < p->bullets.count; ++i)
     {
         bullet_t* b = (bullet_t*)aiv_list_at(&p->bullets, i);
-        // collision_manager_unsub(cm, &b->coll);
+        collision_manager_unsub(cm, &b->coll);
         bullet_destroy(b);
         free(b);
     }
@@ -226,8 +225,11 @@ void player_destroy(player_t* p/*, collision_manager_t* cm*/)
     p->shoot_timer = 0;
 
     // Collision
+    p->coll.active = false;
     p->coll.bounds = (Rectangle){0};
     p->coll.layer = 0;
     p->coll.mask = 0;
     p->coll.collided = false;
+
+    collision_manager_unsub(cm, &p->coll);
 }

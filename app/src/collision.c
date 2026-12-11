@@ -23,6 +23,7 @@ void collision_manager_update(collision_manager_t* cm)
         {
             collider_t* coll1 = (collider_t*)aiv_list_at(&cm->colliders, i);
             collider_t* coll2 = (collider_t*)aiv_list_at(&cm->colliders, j);
+            if (!coll1->active || !coll2->active) continue;
             if (coll1->mask & coll2->layer)
             {
                 if (CheckCollisionRecs(coll1->bounds, coll2->bounds)) coll1->collided = true;

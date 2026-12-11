@@ -22,22 +22,20 @@ int main(void)
     const char* appDir = GetApplicationDirectory();
     ChangeDirectory(appDir);
 
+    collision_manager_t cm;
+    collision_manager_init(&cm);
+
     player_t player;
-    player_init(&player);
+    player_init(&player, &cm);
 
     background_t bg;
     background_init(&bg);
 
     enemy_manager_t em;
-    enemy_manager_init(&em);
+    enemy_manager_init(&em, &cm);
 
     ui_t ui;
     ui_init(&ui);
-
-    // collision_manager_t cm;
-    // collision_manager_init(&cm);
-
-    // collision_manager_sub(&cm, &player.coll);
 
     //--------------------------------------------------------------------------------------
 
@@ -49,11 +47,11 @@ int main(void)
         // Update
         //----------------------------------------------------------------------------------
         // TODO: Update your variables here
-        player_update(&player/*, &cm*/);
+        player_update(&player);
         ui_update(&ui, &player);
-        enemy_manager_update(&em/*, &cm*/);
+        enemy_manager_update(&em);
         background_update(&bg);
-        // collision_manager_update(&cm);
+        collision_manager_update(&cm);
         //----------------------------------------------------------------------------------
 
         // Draw
@@ -75,13 +73,12 @@ int main(void)
     //--------------------------------------------------------------------------------------
     CloseWindow(); // Close window and OpenGL context
 
-    enemy_manager_destroy(&em/*, &cm*/);
+    enemy_manager_destroy(&em, &cm);
     background_destroy(&bg);
 
-    // collision_manager_unsub(&cm, &player.coll);
-    player_destroy(&player/*, &cm*/);
+    player_destroy(&player, &cm);
     
-    // collision_manager_destroy(&cm);
+    collision_manager_destroy(&cm);
     ui_destroy(&ui);
     //--------------------------------------------------------------------------------------
 

@@ -16,6 +16,7 @@ void bullet_init(bullet_t* b)
     b->speed = 180.0f;
 
     // Collision
+    b->coll.active = false;
     b->coll.bounds = (Rectangle){b->pos.x, b->pos.y, 32, 32};
     b->coll.collided = false;
 }
@@ -26,6 +27,7 @@ void bullet_update(bullet_t* b)
     if (b->coll.collided)
     {
         b->active = false;
+        b->coll.active = false;
         return;
     }
 
@@ -35,6 +37,7 @@ void bullet_update(bullet_t* b)
     if (b->pos.y + b->pivot.y <= 0 || b->pos.y - b->pivot.y >= GetScreenHeight() - 76)
     {
         b->active = false;
+        b->coll.active = false;
         return;
     }
 
@@ -63,6 +66,7 @@ void bullet_destroy(bullet_t* b)
     b->speed = 0;
 
     // Collision
+    b->coll.active = false;
     b->coll.bounds = (Rectangle){0};
     b->coll.layer = 0;
     b->coll.mask = 0;

@@ -16,7 +16,6 @@ typedef struct
     float current_energy;
     float max_energy;
     int score;
-    bool invincible;
     float invincibility_duration;
     float invincibility_timer;
 
@@ -52,14 +51,14 @@ typedef struct
     collider_t coll;
 } player_t;
 
-void player_init(player_t* p);
+void player_init(player_t* p, collision_manager_t* cm);
 
 void player_input(player_t* p);
 
-void player_update(player_t* p/*, collision_manager_t* cm*/);
+void player_update(player_t* p);
 
 void player_draw(player_t* p);
 
-void player_destroy(player_t* p/*, collision_manager_t* cm*/);
+void player_destroy(player_t* p, collision_manager_t* cm);
 
 #endif // PLAYER_H

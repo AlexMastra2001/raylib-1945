@@ -22,8 +22,8 @@ int main(void)
     const char* appDir = GetApplicationDirectory();
     ChangeDirectory(appDir);
 
-    // player_t player;
-    // player_init(&player);
+    player_t player;
+    player_init(&player);
 
     background_t bg;
     background_init(&bg);
@@ -31,11 +31,11 @@ int main(void)
     enemy_manager_t em;
     enemy_manager_init(&em);
 
-    // ui_t ui;
-    // ui_init(&ui);
+    ui_t ui;
+    ui_init(&ui);
 
-    collision_manager_t cm;
-    collision_manager_init(&cm);
+    // collision_manager_t cm;
+    // collision_manager_init(&cm);
 
     // collision_manager_sub(&cm, &player.coll);
 
@@ -44,16 +44,16 @@ int main(void)
     // Main game loop
     while (!WindowShouldClose() /*&& player.lives > 0*/)    // Detect window close button or ESC key
     {
-        // player_input(&player);
+        player_input(&player);
 
         // Update
         //----------------------------------------------------------------------------------
         // TODO: Update your variables here
-        // player_update(&player, &cm);
-        // ui_update(&ui, &player);
-        enemy_manager_update(&em, &cm);
+        player_update(&player/*, &cm*/);
+        ui_update(&ui, &player);
+        enemy_manager_update(&em/*, &cm*/);
         background_update(&bg);
-        collision_manager_update(&cm);
+        // collision_manager_update(&cm);
         //----------------------------------------------------------------------------------
 
         // Draw
@@ -64,8 +64,8 @@ int main(void)
 
             background_draw(&bg);
             enemy_manager_draw(&em);
-            // player_draw(&player);
-            // ui_draw(&ui);
+            player_draw(&player);
+            ui_draw(&ui);
 
         EndDrawing();
         //----------------------------------------------------------------------------------
@@ -75,14 +75,14 @@ int main(void)
     //--------------------------------------------------------------------------------------
     CloseWindow(); // Close window and OpenGL context
 
-    enemy_manager_destroy(&em, &cm);
+    enemy_manager_destroy(&em/*, &cm*/);
     background_destroy(&bg);
 
     // collision_manager_unsub(&cm, &player.coll);
-    // player_destroy(&player, &cm);
+    player_destroy(&player/*, &cm*/);
     
-    collision_manager_destroy(&cm);
-    // ui_destroy(&ui);
+    // collision_manager_destroy(&cm);
+    ui_destroy(&ui);
     //--------------------------------------------------------------------------------------
 
     return 0;

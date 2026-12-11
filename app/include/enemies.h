@@ -66,10 +66,10 @@ void enemy_destroy(enemy_t* e);
 
 void enemy_manager_init(enemy_manager_t* em);
 
-void enemy_manager_update(enemy_manager_t* em, collision_manager_t* cm);
+void enemy_manager_update(enemy_manager_t* em/*, collision_manager_t* cm*/);
 
 void enemy_manager_draw(enemy_manager_t* em);
 
-void enemy_manager_destroy(enemy_manager_t* em, collision_manager_t* cm);
+void enemy_manager_destroy(enemy_manager_t* em/*, collision_manager_t* cm*/);
 
 #endif // ENEMIES_H

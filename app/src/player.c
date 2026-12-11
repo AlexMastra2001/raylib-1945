@@ -1,8 +1,9 @@
 #include "player.h"
-#include <math.h>
 #include "raymath.h"
 #include "bullet.h"
+#include <math.h>
 #include <stdio.h>
+#include <stdlib.h>
 
 void player_init(player_t* p)
 {
@@ -35,26 +36,26 @@ void player_init(player_t* p)
     p->dir = (Vector2){0};
     p->speed = 150.0f;
 
+    // Bullets
+    p->bullet_tex = LoadTexture("resources/player/bullet.png");
+    
+    aiv_list_init(&p->bullets);
+    p->num_bullets = 15;
+    for (int i = 0; i < p->num_bullets; ++i)
+    {
+        bullet_t* b = (bullet_t*)malloc(sizeof(bullet_t));
+        bullet_init(b);
+        b->tex = p->bullet_tex;
+        b->coll.layer = PLAYER_BULLET;
+        b->coll.mask |= (ENEMY | ENEMY_BULLET);
+        aiv_list_add(&p->bullets, b);
+    }
+
     // Shoot
-    // p->bullet_tex = LoadTexture("resources/player/bullet.png");
-    // p->shoot_offset = (Vector2){0, -p->pivot.y};
-    // aiv_list_init(&p->active_bullets);
-    // aiv_queue_init(&p->bullet_pool, sizeof(bullet_t));
-    // p->bullet_pool_size = 20;
-    // // populate pool
-    // for (int i = 0; i < p->bullet_pool_size; ++i)
-    // {
-    //     bullet_t b;
-    //     bullet_init(&b);
-    //     b.tex = p->bullet_tex;
-    //     b.coll.layer = PLAYER_BULLET;
-    //     b.coll.mask |= (ENEMY | ENEMY_BULLET);
-    //     aiv_queue_enqueue(&p->bullet_pool, &b);
-    // }
-    // p->can_shoot = true;
-    // p->shoot_pressed = false;
-    // p->shoot_cooldown = 0.3f;
-    // p->shoot_timer = 0;
+    p->can_shoot = true;
+    p->shoot_pressed = false;
+    p->shoot_cooldown = 0.3f;
+    p->shoot_timer = 0;
 
     // Collision
     p->coll.bounds = (Rectangle){p->pos.x, p->pos.y, p->frame.width, p->frame.height};
@@ -76,49 +77,35 @@ void player_input(player_t* p)
     p->dir = Vector2Normalize(p->dir);
     
     // Shoot
-    // p->shoot_pressed = (bool)IsKeyDown(KEY_Z);
+    p->shoot_pressed = (bool)IsKeyDown(KEY_Z);
 }
 
-void player_update(player_t* p, collision_manager_t* cm)
+void player_update(player_t* p/*, collision_manager_t* cm*/)
 {
-    if (p->invincible)
-    {
-        p->invincibility_timer += GetFrameTime();
-        float alpha_delta = 255 * 2 * GetFrameTime();
-        p->tint.a = (int)(p->invincibility_timer / 1.5f) % 2 == 0 ? p->tint.a - alpha_delta : p->tint.a + alpha_delta;
-        if (p->invincibility_timer >= p->invincibility_duration)
-        {
-            p->invincible = false;
-            p->coll.collided = false;
-            p->invincibility_timer = 0;
-            p->tint = WHITE;
-            collision_manager_sub(cm, &p->coll);
-        }
-    }
-    else if (p->coll.collided)
-    {
-        p->invincible = true;
-        collision_manager_unsub(cm, &p->coll);
-        p->current_energy -= 20;
-        if (p->current_energy <= 0)
-        {
-            p->lives--;
-            p->current_energy = p->max_energy;
-        }
-    }
-
-    // remove inactive bullets from list
-    // aiv_list_node_t* current = p->active_bullets.head;
-    // while (current != NULL)
+    // if (p->invincible)
     // {
-    //     bullet_t* b = (bullet_t*)current->data;
-    //     if (!b->active)
+    //     p->invincibility_timer += GetFrameTime();
+    //     float alpha_delta = 255 * 2 * GetFrameTime();
+    //     p->tint.a = (int)(p->invincibility_timer / 1.5f) % 2 == 0 ? p->tint.a - alpha_delta : p->tint.a + alpha_delta;
+    //     if (p->invincibility_timer >= p->invincibility_duration)
     //     {
-    //         aiv_list_remove(&p->active_bullets, b);
-    //         aiv_queue_enqueue(&p->bullet_pool, b);
-    //         collision_manager_unsub(cm, &b->coll);
+    //         p->invincible = false;
+    //         p->coll.collided = false;
+    //         p->invincibility_timer = 0;
+    //         p->tint = WHITE;
+    //         // collision_manager_sub(cm, &p->coll);
     //     }
-    //     current = current->next;
+    // }
+    // else if (p->coll.collided)
+    // {
+    //     p->invincible = true;
+    //     // collision_manager_unsub(cm, &p->coll);
+    //     p->current_energy -= 20;
+    //     if (p->current_energy <= 0)
+    //     {
+    //         p->lives--;
+    //         p->current_energy = p->max_energy;
+    //     }
     // }
 
     // Movement
@@ -132,28 +119,32 @@ void player_update(player_t* p, collision_manager_t* cm)
     p->pos = Vector2Add(p->pos, delta);
 
     // Shoot
-    // if (p->can_shoot && p->shoot_pressed)
-    // {
-    //     p->can_shoot = false;
-    //     if (!aiv_queue_is_empty(&p->bullet_pool))
-    //     {
-    //         bullet_t* b = (bullet_t*)aiv_queue_dequeue(&p->bullet_pool);
-    //         b->pos = Vector2Add(p->pos, p->shoot_offset);
-    //         b->active = true;
-    //         b->coll.collided = false;
-    //         aiv_list_add(&p->active_bullets, b);
-    //         collision_manager_sub(cm, &b->coll);
-    //     }
-    // }
-    // else if (!p->can_shoot)
-    // {
-    //     p->shoot_timer += GetFrameTime();
-    //     if (p->shoot_timer >= p->shoot_cooldown)
-    //     {
-    //         p->can_shoot = true;
-    //         p->shoot_timer = 0;
-    //     }
-    // }
+    if (p->can_shoot && p->shoot_pressed)
+    {
+        p->can_shoot = false;
+        for (int i = 0; i < p->bullets.count; ++i)
+        {
+            bullet_t* b = (bullet_t*)aiv_list_at(&p->bullets, i);
+            if (!b->active)
+            {
+                b->pos = p->pos;
+                b->pos.y -= p->frame.height * 0.5f;
+                b->active = true;
+                b->coll.collided = false;
+                // collision_manager_sub(cm, &b->coll);
+                break;
+            }
+        }
+    }
+    else if (!p->can_shoot)
+    {
+        p->shoot_timer += GetFrameTime();
+        if (p->shoot_timer >= p->shoot_cooldown)
+        {
+            p->can_shoot = true;
+            p->shoot_timer = 0;
+        }
+    }
 
     // Animation
     p->timer += GetFrameTime();
@@ -164,13 +155,11 @@ void player_update(player_t* p, collision_manager_t* cm)
         p->frame.x = p->frame.width * p->current_frame;
     }
 
-    // Active bullets
-    // current = p->active_bullets.head;
-    // while (current != NULL)
-    // {
-    //     bullet_update((bullet_t*)current->data);
-    //     current = current->next;
-    // }
+    // update bullets
+    for (int i = 0; i < p->bullets.count; ++i)
+    {
+        bullet_update((bullet_t*)aiv_list_at(&p->bullets, i));
+    }
 
     p->coll.bounds.x = p->pos.x;
     p->coll.bounds.y = p->pos.y;
@@ -180,16 +169,14 @@ void player_draw(player_t* p)
 {
     DrawTextureRec(p->tex, p->frame, Vector2Subtract(p->pos, p->pivot), p->tint);
 
-    // Active bullets
-    // aiv_list_node_t* current = p->active_bullets.head;
-    // while (current != NULL)
-    // {
-    //     bullet_draw((bullet_t*)current->data);
-    //     current = current->next;
-    // }
+    // draw bullets
+    for (int i = 0; i < p->bullets.count; ++i)
+    {
+        bullet_draw((bullet_t*)aiv_list_at(&p->bullets, i));
+    }
 }
 
-void player_destroy(player_t* p, collision_manager_t* cm)
+void player_destroy(player_t* p/*, collision_manager_t* cm*/)
 {
     // Transform
     p->pos = (Vector2){0};
@@ -219,30 +206,24 @@ void player_destroy(player_t* p, collision_manager_t* cm)
     // Movement
     p->dir = (Vector2){0};
     p->speed = 0.0f;
-
+    
+    // Bullets
+    UnloadTexture(p->bullet_tex);
+    for (int i = 0; i < p->bullets.count; ++i)
+    {
+        bullet_t* b = (bullet_t*)aiv_list_at(&p->bullets, i);
+        // collision_manager_unsub(cm, &b->coll);
+        bullet_destroy(b);
+        free(b);
+    }
+    aiv_list_destroy(&p->bullets);
+    p->num_bullets = 0;
+            
     // Shoot
-    // UnloadTexture(p->bullet_tex);
-    // p->shoot_offset = (Vector2){0};
-    // p->bullet_pool_size = 0;
-
-    // while (!aiv_queue_is_empty(&p->bullet_pool))
-    // {
-    //     bullet_destroy((bullet_t*)aiv_queue_dequeue(&p->bullet_pool));
-    // }
-    // aiv_queue_destroy(&p->bullet_pool);
-
-    // for (int i = 0; i < p->active_bullets.count; ++i)
-    // {
-    //     bullet_t* b = (bullet_t*)aiv_list_at(&p->active_bullets, i);
-    //     collision_manager_unsub(cm, &b->coll);
-    //     bullet_destroy(b);
-    // }
-    // aiv_list_destroy(&p->active_bullets);
-
-    // p->can_shoot = false;
-    // p->shoot_pressed = false;
-    // p->shoot_cooldown = 0;
-    // p->shoot_timer = 0;
+    p->can_shoot = false;
+    p->shoot_pressed = false;
+    p->shoot_cooldown = 0;
+    p->shoot_timer = 0;
 
     // Collision
     p->coll.bounds = (Rectangle){0};
